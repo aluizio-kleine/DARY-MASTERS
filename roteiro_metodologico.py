@@ -2,7 +2,8 @@
 """
 Roteiro metodológico da pesquisa (qualificação / publicação de artigos).
 
-Gera uma figura de swimlane limpa, sem texto sobreposto e com fontes grandes.
+Figura de swimlane limpa: rótulos de fase sem sobreposição, fontes ampliadas
+e conexões ortogonais (somente setas verticais e horizontais, sem diagonais).
 Saídas: roteiro_metodologico.png (alta resolução) e .pdf (vetorial).
 """
 
@@ -30,6 +31,7 @@ Y0, Y1 = 0, 158
 
 MAIN_L, MAIN_R = 23, 202
 COL = [46, 82, 118, 154]        # centros das 4 colunas de caixas
+RAIL = COL[0]                   # trilho vertical de transição entre fases
 BW, BH = 30, 13
 PROD_CX, PROD_W = 188, 28
 GROUP_R = 170                   # borda direita das caixas tracejadas
@@ -64,28 +66,21 @@ def box(cx, cy, text, fill, edge, w=BW, h=BH, fs=12.5, italic=False, bold=True,
     return (cx, cy, w, h)
 
 
-def dashed_group(x_l, x_r, y_b, y_t, edge, label):
-    ax.add_patch(Rectangle((x_l, y_b), x_r - x_l, y_t - y_b, fill=False,
-                 edgecolor=edge, linestyle=(0, (6, 4)), linewidth=2.0, zorder=2))
-    ax.text(x_l + 3, y_t + 1.2, label, ha="left", va="bottom",
-            fontsize=13, fontstyle="italic", color=edge, zorder=4)
+def _seg(p1, p2, color=ARROW_COL, lw=2.0, linestyle="-"):
+    ax.add_patch(FancyArrowPatch(p1, p2, arrowstyle="-|>", mutation_scale=22,
+                 linewidth=lw, color=color, linestyle=linestyle,
+                 shrinkA=0, shrinkB=0, zorder=5))
 
 
-def arrow(a, b, color=ARROW_COL, lw=2.0, rad=0.0):
-    (ax_, ay, aw, ah) = a
-    (bx_, by, bw, bh) = b
-    if abs(bx_ - ax_) >= abs(by - ay):           # ligação horizontal
-        if bx_ > ax_:
-            start = (ax_ + aw / 2, ay); end = (bx_ - bw / 2, by)
-        else:
-            start = (ax_ - aw / 2, ay); end = (bx_ + bw / 2, by)
-    else:                                        # ligação vertical
-        if by > ay:
-            start = (ax_, ay + ah / 2); end = (bx_, by - bh / 2)
-        else:
-            start = (ax_, ay - ah / 2); end = (bx_, by + bh / 2)
-    ax.add_patch(FancyArrowPatch(start, end, arrowstyle="-|>", mutation_scale=22,
-                 linewidth=lw, color=color, connectionstyle=f"arc3,rad={rad}", zorder=5))
+def hlink(a, b, color=ARROW_COL, lw=2.0):
+    """Seta horizontal reta entre a (esq.) e b (dir.), na altura de a."""
+    y = a[1]
+    _seg((a[0] + a[2] / 2, y), (b[0] - b[2] / 2, y), color, lw)
+
+
+def vlink(a, b, x=RAIL, color=ARROW_COL, lw=2.0):
+    """Seta vertical reta no trilho x, do fundo de a (cima) ao topo de b (baixo)."""
+    _seg((x, a[1] - a[3] / 2), (x, b[1] + b[3] / 2), color, lw)
 
 
 # ----------------------------------------------------------------------------
@@ -124,34 +119,39 @@ for i, (txt, fill, edge) in enumerate(headers):
     box(cx, 147, txt, fill, edge, w=third - 3, h=7.5, fs=13, lw=1.8)
 
 # ----------------------------------------------------------------------------
-# FASE 1 - Definição do tema (azul)
+# FASE 1 - Definição do tema (verde)
 # ----------------------------------------------------------------------------
-ax.add_patch(Circle((30, 133), 4.2, facecolor=GREEN_EDGE, edgecolor="#3f6b27",
+ax.add_patch(Circle((26, 133), 3.0, facecolor=GREEN_EDGE, edgecolor="#3f6b27",
              linewidth=2, zorder=3))
 b1 = box(COL[0], 133, "Definir tema,\nproblema e objetivos",            GREEN_BOX, GREEN_EDGE)
 b2 = box(COL[1], 133, "Delimitar questão de\npesquisa, justificativas", GREEN_BOX, GREEN_EDGE)
 b3 = box(COL[2], 133, "Definir eixos temáticos\ne palavras-chave",      GREEN_BOX, GREEN_EDGE)
 b4 = box(COL[3], 133, "Definir percurso metod.\ne estrutura da pesquisa", GREEN_BOX, GREEN_EDGE)
-arrow((30, 133, 8.4, 8.4), b1); arrow(b1, b2); arrow(b2, b3); arrow(b3, b4)
+_seg((29, 133), (b1[0] - b1[2] / 2, 133))
+hlink(b1, b2); hlink(b2, b3); hlink(b3, b4)
 
 # ----------------------------------------------------------------------------
 # FASE 2 - Revisão sistemática (azul) + Artigo 1
 # ----------------------------------------------------------------------------
-dashed_group(MAIN_L + 3, GROUP_R, 105, 118, BLUE_EDGE,
-             "Refinamento iterativo (protocolo PRISMA)")
+ax.add_patch(Rectangle((MAIN_L + 3, 104.5), GROUP_R - (MAIN_L + 3), 14.5, fill=False,
+             edgecolor=BLUE_EDGE, linestyle=(0, (6, 4)), linewidth=2.0, zorder=2))
+ax.text(GROUP_R, 120.3, "Refinamento iterativo (protocolo PRISMA)",
+        ha="right", va="bottom", fontsize=13, fontstyle="italic", color=BLUE_EDGE, zorder=4)
 r1 = box(COL[0], 111.5, "Definir descritores,\nbases e critérios\nde filtragem", BLUE_BOX, BLUE_EDGE)
 r2 = box(COL[1], 111.5, "Buscar e selecionar\nartigos (Scopus,\nScienceDirect, IEEE)", BLUE_BOX, BLUE_EDGE)
 r3 = box(COL[2], 111.5, "Analisar e classificar\na literatura\n(bibliom. e temática)", BLUE_BOX, BLUE_EDGE)
 r4 = box(COL[3], 111.5, "Consolidar base teórica:\nMCDA-C, métodos\nhíbridos e ETO", BLUE_BOX, BLUE_EDGE)
-arrow(r1, r2); arrow(r2, r3); arrow(r3, r4)
-arrow(b1, r1)
+hlink(r1, r2); hlink(r2, r3); hlink(r3, r4)
+# seta tracejada de retorno (refinamento iterativo)
+_seg((COL[3], 105.6), (COL[0], 105.6), color=BLUE_EDGE, lw=1.6, linestyle=(0, (5, 3)))
+vlink(b1, r1)
 
-elab = box(70, 95, "Elaborar fundamentação teórica\ne identificar lacunas científicas",
+elab = box(60, 95, "Elaborar fundamentação teórica\ne identificar lacunas científicas",
            BLUE_BOX, BLUE_EDGE, w=54, h=13)
-arrow(r1, elab)
+vlink(r1, elab)
 art1 = box(PROD_CX, 95, "Artigo 1\nRSL: MCDA-C, ETO\ne métodos híbridos\n(PRISMA)",
            BLUE_BAND, BLUE_EDGE, w=PROD_W, h=18)
-arrow(elab, art1)
+hlink(elab, art1)
 
 # ----------------------------------------------------------------------------
 # FASE 3 - Diagnóstico organizacional (verde)
@@ -160,8 +160,8 @@ d1 = box(COL[0], 74.5, "Definir unidade de análise,\nparticipantes e\nfontes de
 d2 = box(COL[1], 74.5, "Coletar dados:\nentrevistas semiest.\ne análise documental", GREEN_BOX, GREEN_EDGE)
 d3 = box(COL[2], 74.5, "Realizar diagnóstico:\natores, critérios,\ndificuldades e lacunas", GREEN_BOX, GREEN_EDGE)
 d4 = box(COL[3], 74.5, "Analisar conteúdo:\ntriangulação com\nevidências da RSL", GREEN_BOX, GREEN_EDGE)
-arrow(d1, d2); arrow(d2, d3); arrow(d3, d4)
-arrow(elab, d1)
+hlink(d1, d2); hlink(d2, d3); hlink(d3, d4)
+vlink(elab, d1)
 
 # ----------------------------------------------------------------------------
 # FASE 4 - Proposição do modelo (verde -> laranja) + Artigo 2
@@ -170,34 +170,34 @@ m1 = box(COL[0], 52, "Integrar evidências da\nRSL e do diagnóstico\norganizaci
 m2 = box(COL[1], 52, "Estruturar modelo\nintegrado MCDA-C\ncom métodos híbridos", GREEN_BOX, GREEN_EDGE)
 m3 = box(COL[2], 52, "Definir critérios\ne pesos para avaliação\ndas propostas", ORANGE_BOX, ORANGE_EDGE)
 m4 = box(COL[3], 52, "Conduzir teste\npiloto com equipe\nda empresa ETO", ORANGE_BOX, ORANGE_EDGE)
-arrow(m1, m2); arrow(m2, m3); arrow(m3, m4)
-arrow(d4, m4)
-art2 = box(PROD_CX, 50, "Artigo 2\nDiagnóstico org.\ne modelo MCDA-C\nhíbrido proposto",
+hlink(m1, m2); hlink(m2, m3); hlink(m3, m4)
+vlink(d1, m1)
+art2 = box(PROD_CX, 52, "Artigo 2\nDiagnóstico org.\ne modelo MCDA-C\nhíbrido proposto",
            GREEN_BAND, GREEN_EDGE, w=PROD_W, h=18)
-arrow(m4, art2)
+hlink(m4, art2)
 
 # ----------------------------------------------------------------------------
 # FASE 5 - Aplicação piloto e verificação (laranja) + Artigo 3
 # ----------------------------------------------------------------------------
-dashed_group(MAIN_L + 3, GROUP_R, 24, 35, ORANGE_EDGE,
-             "Ciclo de ajuste e refinamento do modelo")
+ax.add_patch(Rectangle((MAIN_L + 3, 21.5), GROUP_R - (MAIN_L + 3), 16, fill=False,
+             edgecolor=ORANGE_EDGE, linestyle=(0, (6, 4)), linewidth=2.0, zorder=2))
+ax.text(GROUP_R, 38.0, "Ciclo de ajuste e refinamento do modelo",
+        ha="right", va="bottom", fontsize=13, fontstyle="italic", color=ORANGE_EDGE, zorder=4)
 a1 = box(COL[0], 30, "Aplicar modelo em\npropostas reais\nda empresa ETO", ORANGE_BOX, ORANGE_EDGE)
 a2 = box(COL[1], 30, "Coletar percepções\ndos participantes:\nclareza e aderência", ORANGE_BOX, ORANGE_EDGE)
 a3 = box(COL[2], 30, "Verificar aplicabilidade:\nrastreab., agilidade\ne qualidade decisória", ORANGE_BOX, ORANGE_EDGE)
 a4 = box(COL[3], 30, "Analisar resultados,\najustar e elaborar\nconclusões", ORANGE_BOX, ORANGE_EDGE)
-arrow(a1, a2); arrow(a2, a3); arrow(a3, a4)
-arrow(m1, a1)
-# seta tracejada de retorno (ciclo)
-ax.add_patch(FancyArrowPatch((COL[3], 24.3), (COL[0], 24.3), arrowstyle="-|>",
-             mutation_scale=20, linewidth=1.8, color=ORANGE_EDGE,
-             connectionstyle="arc3,rad=0.0", linestyle=(0, (5, 3)), zorder=4))
+hlink(a1, a2); hlink(a2, a3); hlink(a3, a4)
+vlink(m1, a1)
+# seta tracejada de retorno (ciclo de ajuste)
+_seg((COL[3], 22.7), (COL[0], 22.7), color=ORANGE_EDGE, lw=1.6, linestyle=(0, (5, 3)))
 
-disc = box(72, 14, "Discutir contribuições, limitações\ne agenda para pesquisas futuras",
+disc = box(60, 14, "Discutir contribuições, limitações\ne agenda para pesquisas futuras",
            ORANGE_BOX, ORANGE_EDGE, w=58, h=13)
-arrow(a1, disc)
+vlink(a1, disc)
 art3 = box(PROD_CX, 14, "Artigo 3\nVerif. aplicabilidade\ndo modelo em\nempresa ETO",
            ORANGE_BAND, ORANGE_EDGE, w=PROD_W, h=18)
-arrow(disc, art3); arrow(a4, art3, rad=-0.18)
+hlink(disc, art3)
 
 # ----------------------------------------------------------------------------
 # Título e fonte
